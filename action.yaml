@@ -54,16 +54,15 @@ outputs:
   chart_version:
     description: "The version of the helm chart, if published"
     value: ${{ steps.build.outputs.chart_version }}
+  kind:
+    description: "`publish` or `test`"
+    value: ${{ steps.qualify-build.outputs.kind }}
   module_name:
     description: "The name of the module"
     value: ${{ steps.read-module-info.outputs.name }}
-  kind:
-    description: >-
-      Whether this build published artifacts (`publish`) or was a test (`test`). Lets a
-      caller gate on the build's own classification rather than infer it from whether an
-      artifact name came back. Note that a feature build also reports `publish`; use the
-      event and ref to tell a release from a feature build.
-    value: ${{ steps.qualify-build.outputs.kind }}
+  tag:
+    description: "The tag set on the repository, if published"
+    value: ${{ steps.tagging.outputs.tag }}
 runs:
   using: "composite"
   steps:
@@ -97,7 +96,8 @@ runs:
         changelog_dir: ${{ inputs.changelog_dir }}
         validate_against_base: ${{ inputs.validate_against_base }}
         workflow_name: "context:build"
-    - name: "Tag source"
+    - id: tagging
+      name: "Tag source"
       shell: bash
       run: |
         [ "${{ runner.debug }}" == 1 ] && set -xv
@@ -106,6 +106,7 @@ runs:
         readonly tag="${{ steps.qualify-build.outputs.tag }}"
         if [ "${{ steps.qualify-build.outputs.trigger }}" == "push_to_release_branch" ]; then
           if [ "${{ steps.qualify-build.outputs.kind }}" == "publish" ]; then
+            echo "tag=${tag}" >>"${GITHUB_OUTPUT}"
             echo "::notice::Tagging ${tag}"
             readonly workflow_run="${{ github.run_id }}.${{ github.run_number }}.${{ github.run_attempt }}"
             git tag -m "Released by ${{ github.job }}, ${workflow_run}" -a "${tag}"
@@ -152,11 +153,9 @@ runs:
         [ "${{ runner.debug }}" == 1 ] && set -xv
         set -u
         
-        if [ "${{ steps.qualify-build.outputs.kind }}" == "publish" ] \
-            && [ "${{ steps.qualify-build.outputs.trigger }}" == "push_to_release_branch" ] ; then
-          readonly tag="${{ steps.qualify-build.outputs.tag }}"
-          echo "::notice::Removing tag ${tag}"
-          git push --delete origin "${tag}"
+        if [[ -n "${{ steps.tagging.outputs.tag }}" ]]; then
+          echo "::notice::Removing tag ${{ steps.tagging.outputs.tag }}"
+          git push --delete origin "${{ steps.tagging.outputs.tag }}"
         fi
     - name: Store reports
       if: failure() && steps.build.outcome == 'failure'

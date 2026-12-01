@@ -18,6 +18,12 @@ Categories, defined in [changemap.json](.github/clq/changemap.json):
   - `Fixed` for any bugfixes.
   - `Security` in case of vulnerabilities.
 
+## [1.8.0] - 2026-12-01
+
+### Added
+
+- Output the `tag` if one was set.
+
 ## [1.7.0] - 2026-11-05
 
 ### Added
