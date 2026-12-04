@@ -2,18 +2,6 @@
 name: gradle-build-pipeline
 description: "Checkout, build and tag gradle projects"
 inputs:
-  feature_marker:
-    description: >-
-      The feature-build marker for this ref, used when `derive_feature_marker` is
-      `false`; empty is valid and means an ordinary build. Passed to qualify-build-action.
-    required: false
-    default: ""
-  derive_feature_marker:
-    description: >-
-      Whether qualify-build-action reads the marker from `changelog_dir` instead of
-      taking it from `feature_marker`. Must be `false` when `feature_marker` is non-empty.
-    required: false
-    default: "true"
   changelog_dir:
     description: "Directory holding per-pull-request changelog files; passed to qualify-build-action."
     required: false
@@ -22,9 +10,27 @@ inputs:
     description: "The token to upload coverage to Codecov"
     required: false
     default: ""
+  derive_feature_marker:
+    description: >-
+      Whether qualify-build-action reads the marker from `changelog_dir` instead of
+      taking it from `feature_marker`. Must be `false` when `feature_marker` is non-empty.
+    required: false
+    default: "true"
+  docker_hub_mirror:
+    description: >-
+      Docker Hub image prefix, including a trailing slash and no URL scheme
+      (for example, mirror.example.com/docker/). Empty uses Docker Hub directly.
+    required: false
+    default: ""
   docker_registry:
     description: "The registry to persist Docker images"
     required: true
+  feature_marker:
+    description: >-
+      The feature-build marker for this ref, used when `derive_feature_marker` is
+      `false`; empty is valid and means an ordinary build. Passed to qualify-build-action.
+    required: false
+    default: ""
   gpr_user:
     description: "Name of a user with read access to packages, required to get dependencies"
     required: true
@@ -88,12 +94,13 @@ runs:
         name="$(./gradlew -q properties | grep ^name: | cut -d: -f 2 | tr -d ' ')"
         echo "::notice::name is ${name}"
         echo "name=${name}" >>"${GITHUB_OUTPUT}"
-    - uses: Arda-cards/qualify-build-action@v2
+    - uses: Arda-cards/qualify-build-action@v1
       id: qualify-build
       with:
-        feature_marker: ${{ inputs.feature_marker }}
-        derive_feature_marker: ${{ inputs.derive_feature_marker }}
         changelog_dir: ${{ inputs.changelog_dir }}
+        derive_feature_marker: ${{ inputs.derive_feature_marker }}
+        docker_hub_mirror: ${{ inputs.docker_hub_mirror }}
+        feature_marker: ${{ inputs.feature_marker }}
         validate_against_base: ${{ inputs.validate_against_base }}
         workflow_name: "context:build"
     - id: tagging
@@ -124,6 +131,7 @@ runs:
       shell: bash
       run: ${{ github.action_path }}/gradle-build.sh
       env:
+        DOCKER_HUB_MIRROR: ${{ inputs.docker_hub_mirror }}
         DOCKER_REGISTRY: ${{ inputs.docker_registry }}
         GPR_USER: ${{ inputs.gpr_user }}
         GPR_KEY: ${{ inputs.gpr_key }}
@@ -138,6 +146,7 @@ runs:
       uses: denisa/clq-action@v1
       with:
         changeMap: .github/clq/changemap.json
+        dockerProxy: ${{ inputs.docker_hub_mirror }}
         mode: ${{ steps.qualify-build.outputs.target }}
     - uses: ncipollo/release-action@v1
       if: steps.qualify-build.outputs.trigger == 'push_to_release_branch'

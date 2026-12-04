@@ -18,6 +18,14 @@ Categories, defined in [changemap.json](.github/clq/changemap.json):
   - `Fixed` for any bugfixes.
   - `Security` in case of vulnerabilities.
 
+## [1.9.0] - 2026-12-01
+
+### Added
+
+- Optional input `docker_hub_mirror` adds support for pulling images through a mirror.
+  The value passes to gradle as the environment variable `DOCKER_HUB_MIRROR`
+  and to TestContainers as `TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX`
+
 ## [1.8.0] - 2026-12-01
 
 ### Added

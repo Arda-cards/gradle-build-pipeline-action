@@ -13,6 +13,7 @@ export LANG=en_US.UTF-8
 export LC_ALL=en_US.UTF-8
 echo "::endgroup::"
 
+export TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX="${DOCKER_HUB_MIRROR:-}"
 export USERNAME="${GITHUB_ACTOR}"
 echo "::add-mask::${TOKEN}"
 
@@ -44,7 +45,6 @@ echo "::group::Build"
 echo "::endgroup::"
 
 if [ "${KIND}" = "publish" ]; then
-
   echo "::group::Publish"
   ./gradlew publish "${gradle_arguments[@]}"
   echo "::endgroup::"
