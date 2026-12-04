@@ -18,7 +18,13 @@ Categories, defined in [changemap.json](.github/clq/changemap.json):
   - `Fixed` for any bugfixes.
   - `Security` in case of vulnerabilities.
 
-## [1.9.0] - 2026-12-01
+## [1.9.1] - 2026-12-04
+
+### Fixed
+
+- 1.9.0 accidentally reverted `Arda-cards/qualify-build-action` to v1. This reverts it to v2.
+
+## [1.9.0] - 2026-12-04 [YANKED]
 
 ### Added
 
